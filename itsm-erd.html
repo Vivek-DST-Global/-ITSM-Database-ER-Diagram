@@ -1,0 +1,239 @@
+<h2 class="sr-only">Multi-Tenant ITSM Database ER Diagram</h2>
+
+<style>
+#erd-wrap { width: 100%; overflow-x: auto; }
+#erd-wrap svg { min-width: 900px; }
+</style>
+
+<div id="erd-wrap">
+  <div id="erd"></div>
+</div>
+
+<script type="module">
+import mermaid from 'https://esm.sh/mermaid@11/dist/mermaid.esm.min.mjs';
+
+await document.fonts.ready;
+
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'base',
+  themeVariables: {
+    fontSize: '12px',
+    primaryColor: '#f5f3ee',
+    primaryBorderColor: '#000000',
+    lineColor: '#000000',
+    background: '#ffffff'
+  },
+});
+
+const diagram = `erDiagram
+
+  TENANT ||--o{ USERS : has
+  TENANT ||--o{ ROLES : defines
+  TENANT ||--o{ RECORDS : owns
+  TENANT ||--o{ INCIDENTS : contains
+  TENANT ||--o{ CHANGES : contains
+  TENANT ||--o{ PROBLEMS : contains
+  TENANT ||--o{ REQUESTS : contains
+  TENANT ||--o{ ASSETS : owns
+  TENANT ||--o{ CMDB_CI : contains
+  TENANT ||--o{ AUDIT_LOGS : tracks
+  TENANT ||--o{ RECORD_HISTORY : stores
+
+  USERS ||--o{ USER_ROLES : has
+  ROLES ||--o{ USER_ROLES : assigned
+
+  USERS ||--o{ INCIDENTS : reported_by
+  USERS ||--o{ INCIDENTS : assigned_to
+  USERS ||--o{ CHANGES : approved_by
+  USERS ||--o{ REQUESTS : requested_by
+
+  RECORDS ||--|| INCIDENTS : extends
+  RECORDS ||--|| CHANGES : extends
+  RECORDS ||--|| PROBLEMS : extends
+  RECORDS ||--|| REQUESTS : extends
+
+  RECORDS ||--o{ COMMENTS : has
+  RECORDS ||--o{ ATTACHMENTS : has
+  RECORDS ||--o{ AUDIT_LOGS : tracked
+  RECORDS ||--o{ RECORD_HISTORY : versioned
+
+  USERS ||--o{ COMMENTS : writes
+  USERS ||--o{ ATTACHMENTS : uploads
+  USERS ||--o{ AUDIT_LOGS : performs
+
+  ASSETS ||--o{ CMDB_CI : contains
+  CMDB_CI ||--o{ CI_RELATIONSHIPS : parent
+  CMDB_CI ||--o{ CI_RELATIONSHIPS : child
+
+  TENANT {
+    bigint tenant_id PK
+    varchar name
+    varchar domain
+    varchar status
+    varchar timezone
+    varchar locale
+    datetime created_at
+    datetime updated_at
+  }
+
+  USERS {
+    bigint user_id PK
+    bigint tenant_id FK
+    varchar username
+    varchar email
+    varchar password_hash
+    varchar first_name
+    varchar last_name
+    boolean is_active
+    datetime created_at
+    datetime updated_at
+  }
+
+  ROLES {
+    bigint role_id PK
+    bigint tenant_id FK
+    varchar name
+    text description
+  }
+
+  USER_ROLES {
+    bigint user_id FK
+    bigint role_id FK
+  }
+
+  RECORDS {
+    bigint record_id PK
+    bigint tenant_id FK
+    varchar table_type
+    bigint created_by FK
+    bigint updated_by FK
+    datetime created_at
+    datetime updated_at
+    boolean is_deleted
+    datetime deleted_at
+    bigint deleted_by FK
+    int version
+  }
+
+  INCIDENTS {
+    bigint incident_id PK
+    bigint tenant_id FK
+    bigint record_id FK
+    varchar number
+    varchar title
+    text description
+    varchar status
+    varchar priority
+    varchar impact
+    varchar urgency
+    bigint assigned_to FK
+    bigint reported_by FK
+    datetime created_at
+  }
+
+  CHANGES {
+    bigint change_id PK
+    bigint tenant_id FK
+    bigint record_id FK
+    varchar number
+    varchar title
+    varchar status
+    varchar risk_level
+    datetime start_date
+    datetime end_date
+    bigint approved_by FK
+  }
+
+  PROBLEMS {
+    bigint problem_id PK
+    bigint tenant_id FK
+    bigint record_id FK
+    varchar number
+    varchar title
+    varchar status
+    text root_cause
+  }
+
+  REQUESTS {
+    bigint request_id PK
+    bigint tenant_id FK
+    bigint record_id FK
+    varchar number
+    varchar title
+    varchar status
+    bigint requested_by FK
+  }
+
+  COMMENTS {
+    bigint comment_id PK
+    bigint tenant_id FK
+    bigint record_id FK
+    bigint user_id FK
+    text comment_text
+    datetime created_at
+  }
+
+  ATTACHMENTS {
+    bigint attachment_id PK
+    bigint tenant_id FK
+    bigint record_id FK
+    varchar file_name
+    varchar file_path
+    bigint uploaded_by FK
+    datetime uploaded_at
+  }
+
+  AUDIT_LOGS {
+    bigint audit_id PK
+    bigint tenant_id FK
+    bigint record_id FK
+    varchar table_name
+    varchar field_name
+    text old_value
+    text new_value
+    bigint changed_by FK
+    datetime changed_at
+  }
+
+  RECORD_HISTORY {
+    bigint history_id PK
+    bigint tenant_id FK
+    bigint record_id FK
+    json snapshot_json
+    int version
+    datetime created_at
+  }
+
+  ASSETS {
+    bigint asset_id PK
+    bigint tenant_id FK
+    varchar name
+    varchar asset_type
+    varchar serial_number
+    bigint owner_id FK
+    varchar location
+    varchar status
+  }
+
+  CMDB_CI {
+    bigint ci_id PK
+    bigint tenant_id FK
+    bigint asset_id FK
+    varchar name
+    varchar ci_type
+    varchar status
+  }
+
+  CI_RELATIONSHIPS {
+    bigint rel_id PK
+    bigint tenant_id FK
+    bigint parent_ci_id FK
+    bigint child_ci_id FK
+    varchar relationship_type
+  }
+`;
+
+const { svg } = await mermaid.render('erd-svg', diagram);
+document.getElementById('erd').innerHTML = svg;
+</script>
